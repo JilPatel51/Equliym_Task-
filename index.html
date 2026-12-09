@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS Spam Detector</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#1b2233;--muted:#6b7385;--line:#e3e7f0;--accent:#4f46e5;
+--spam:#e5484d;--spam-bg:#fdecec;--ham:#1f9d63;--ham-bg:#e6f6ee;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c2e;--text:#eceffa;--muted:#9aa3bb;--line:#272c44;
+--spam-bg:#3a1c22;--ham-bg:#14332a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;
+display:flex;justify-content:center;padding:32px 16px}
+.wrap{width:100%;max-width:720px}
+h1{margin:0 0 4px;font-size:28px}
+.sub{color:var(--muted);margin:0 0 20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;
+box-shadow:0 6px 24px rgba(30,40,90,.07)}
+textarea{width:100%;min-height:120px;resize:vertical;border:1.5px solid var(--line);border-radius:12px;
+padding:14px;font:inherit;background:transparent;color:var(--text);outline:none}
+textarea:focus{border-color:var(--accent)}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;flex-wrap:wrap}
+.count{color:var(--muted);font-size:13px}
+button{border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+.go{background:var(--accent);color:#fff}.go:hover{filter:brightness(1.1)}.go:disabled{opacity:.5;cursor:wait}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:8px 14px;font-weight:500}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.chips small{color:var(--muted);align-self:center}
+#result{margin-top:18px;display:none;border-radius:14px;padding:18px;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#result.spam{background:var(--spam-bg);border:1px solid var(--spam)}
+#result.ham{background:var(--ham-bg);border:1px solid var(--ham)}
+.verdict{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700}
+.spam .verdict{color:var(--spam)}.ham .verdict{color:var(--ham)}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--spam);transition:width .5s}
+.probs{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.err{color:var(--spam);margin-top:12px;display:none}
+h3{margin:26px 0 10px;font-size:16px}
+.hist{display:flex;flex-direction:column;gap:8px}
+.h{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.tag{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;color:#fff}
+.tag.spam{background:var(--spam)}.tag.ham{background:var(--ham)}
+.h span.t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h em{color:var(--muted);font-style:normal;font-size:12px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📩 SMS Spam Detector</h1>
+  <p class="sub">TF-IDF + <span id="mname">Naive Bayes</span> pipeline. Paste a message and see if it is spam or ham.</p>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <textarea id="msg" maxlength="1000" placeholder="Type or paste an SMS here…"></textarea>
+    <div class="row">
+      <span class="count"><span id="n">0</span>/1000 characters</span>
+      <div><button class="ghost" id="clear">Clear</button> <button class="go" id="go">Check message</button></div>
+    </div>
+    <div class="chips"><small>Try:</small>
+      <button class="ghost ex" data-t="WINNER!! You have been selected to receive a £900 prize reward! To claim call 09061701461 now.">🎁 Prize spam</button>
+      <button class="ghost ex" data-t="Free entry in 2 a wkly comp to win FA Cup tickets. Text FA to 87121 to receive entry.">🏆 Contest spam</button>
+      <button class="ghost ex" data-t="Ok, I will reach home by 6, see you there">💬 Normal chat</button>
+      <button class="ghost ex" data-t="Can you send me the notes from yesterday's class?">📚 Normal chat 2</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div id="result">
+      <div class="verdict"><span id="icon"></span><span id="label"></span></div>
+      <div class="bar"><i id="fill"></i></div>
+      <div class="probs"><span>Spam probability: <b id="ps"></b></span><span>Ham probability: <b id="ph"></b></span></div>
+    </div>
+  </div>
+
+  <h3>Recent checks</h3>
+  <div class="hist" id="hist"><span class="count">Nothing yet — try an example above.</span></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const pct = x => (x*100).toFixed(1) + "%";
+const history = [];
+
+fetch("/info").then(r=>r.json()).then(i=>{
+  $("mname").textContent = i.model;
+  $("stats").innerHTML = [["Accuracy",i.accuracy],["Spam precision",i.precision],["Spam recall",i.recall],["Spam F1",i.f1]]
+    .map(([k,v])=>`<div class="stat"><b>${pct(v)}</b><span>${k}</span></div>`).join("");
+}).catch(()=>{});
+
+$("msg").addEventListener("input", ()=> $("n").textContent = $("msg").value.length);
+$("clear").onclick = ()=>{ $("msg").value=""; $("n").textContent=0; $("result").style.display="none"; $("err").style.display="none"; };
+document.querySelectorAll(".ex").forEach(b => b.onclick = ()=>{ $("msg").value = b.dataset.t; $("n").textContent = b.dataset.t.length; check(); });
+$("msg").addEventListener("keydown", e => { if (e.key==="Enter" && (e.ctrlKey||e.metaKey)) check(); });
+$("go").onclick = check;
+
+async function check(){
+  const text = $("msg").value;
+  $("err").style.display = "none";
+  $("go").disabled = true; $("go").textContent = "Checking…";
+  try{
+    const r = await fetch("/predict", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text})});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || "Request failed");
+    show(d, text);
+  }catch(e){
+    $("result").style.display = "none";
+    $("err").textContent = "⚠️ " + e.message; $("err").style.display = "block";
+  }finally{ $("go").disabled = false; $("go").textContent = "Check message"; }
+}
+
+function show(d, text){
+  const spam = d.label === "spam";
+  const res = $("result");
+  res.className = spam ? "spam" : "ham"; res.style.display = "block";
+  $("icon").textContent = spam ? "🚫" : "✅";
+  $("label").textContent = spam ? "SPAM detected" : "Looks safe (ham)";
+  $("ps").textContent = pct(d.probability_spam); $("ph").textContent = pct(d.probability_ham);
+  $("fill").style.width = "0"; requestAnimationFrame(()=> $("fill").style.width = pct(d.probability_spam));
+  history.unshift({text, label:d.label, p:d.probability_spam}); if(history.length>6) history.pop();
+  $("hist").innerHTML = history.map(h=>`<div class="h"><span class="tag ${h.label}">${h.label.toUpperCase()}</span>
+    <span class="t"></span><em>${pct(h.p)} spam</em></div>`).join("");
+  document.querySelectorAll("#hist .t").forEach((el,i)=> el.textContent = history[i].text);  // textContent avoids HTML injection
+}
+</script>
+</body>
+</html>

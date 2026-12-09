@@ -1,0 +1,80 @@
+{
+  "cleaning_report": {
+    "raw_rows": 5574,
+    "empty_rows": 0,
+    "duplicate_texts_with_conflicting_labels": 0,
+    "exact_duplicate_rows_removed": 414,
+    "clean_rows": 5160
+  },
+  "selected_model": "Multinomial NB",
+  "cv": [
+    {
+      "model": "Dummy (most_frequent)",
+      "accuracy_mean": 0.8755,
+      "accuracy_std": 0.0004,
+      "precision_spam_mean": 0.0,
+      "precision_spam_std": 0.0,
+      "recall_spam_mean": 0.0,
+      "recall_spam_std": 0.0,
+      "f1_spam_mean": 0.0,
+      "f1_spam_std": 0.0
+    },
+    {
+      "model": "Multinomial NB",
+      "accuracy_mean": 0.9852,
+      "accuracy_std": 0.0036,
+      "precision_spam_mean": 0.9871,
+      "precision_spam_std": 0.0082,
+      "recall_spam_mean": 0.8931,
+      "recall_spam_std": 0.0266,
+      "f1_spam_mean": 0.9376,
+      "f1_spam_std": 0.0157
+    },
+    {
+      "model": "Logistic Regression",
+      "accuracy_mean": 0.9843,
+      "accuracy_std": 0.0067,
+      "precision_spam_mean": 0.9443,
+      "precision_spam_std": 0.0213,
+      "recall_spam_mean": 0.9281,
+      "recall_spam_std": 0.0339,
+      "f1_spam_mean": 0.9361,
+      "f1_spam_std": 0.0276
+    }
+  ],
+  "test": [
+    {
+      "model": "Dummy (most_frequent)",
+      "accuracy": 0.876,
+      "precision_spam": 0.0,
+      "recall_spam": 0.0,
+      "f1_spam": 0.0,
+      "TN": 904,
+      "FP": 0,
+      "FN": 128,
+      "TP": 0
+    },
+    {
+      "model": "Multinomial NB",
+      "accuracy": 0.9845,
+      "precision_spam": 0.9746,
+      "recall_spam": 0.8984,
+      "f1_spam": 0.935,
+      "TN": 901,
+      "FP": 3,
+      "FN": 13,
+      "TP": 115
+    },
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.9864,
+      "precision_spam": 0.9453,
+      "recall_spam": 0.9453,
+      "f1_spam": 0.9453,
+      "TN": 897,
+      "FP": 7,
+      "FN": 7,
+      "TP": 121
+    }
+  ]
+}
