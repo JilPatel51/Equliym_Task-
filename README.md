@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SMS Spam Detection (Set D) – TF-IDF + Naive Bayes / Logistic Regression
 
 Binary NLP classifier that labels an SMS as **spam** or **ham**.
@@ -103,3 +104,6 @@ Even without labels, TF-IDF learns from the data: vocabulary (which words/bigram
 
 ## 14. Integrity / AI-assistance disclosure
 Substantial AI assistance (Claude) was used to draft the code and README structure; I reviewed, ran and understand every part. Dataset: UCI SMS Spam Collection.
+=======
+# Equliym_Task-
+>>>>>>> 250621f9bcfba8e784c81b3faaf90a08b133854f
